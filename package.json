@@ -1,0 +1,16 @@
+{
+  "name": "nexora-studio",
+  "version": "1.9.0",
+  "private": true,
+  "type": "module",
+  "description": "NEXORA Studio — AI workspace with four adaptive model modes powered by Anthropic API",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node --test",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/three-studio.js && node --check project-validation.mjs"
+  },
+  "engines": {
+    "node": ">=20.3"
+  }
+}

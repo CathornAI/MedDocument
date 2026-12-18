@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--text:#0d0d0d;--muted:#6b6b6b;--surface:#f4f4f4;--line:#e5e5e5;--btn:#0d0d0d;--btn-text:#fff}
+@media (prefers-color-scheme:dark){:root{--text:#ececec;--muted:#a1a1a1;--surface:#2f2f2f;--line:#3a3a3a;--btn:#ececec;--btn-text:#0d0d0d}}
+:root[data-theme="light"]{--text:#0d0d0d;--muted:#6b6b6b;--surface:#f4f4f4;--line:#e5e5e5;--btn:#0d0d0d;--btn-text:#fff}
+:root[data-theme="dark"]{--text:#ececec;--muted:#a1a1a1;--surface:#2f2f2f;--line:#3a3a3a;--btn:#ececec;--btn-text:#0d0d0d}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;color:var(--text);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+#app{max-height:520px;overflow-y:auto;padding:16px 16px 8px}
+input,textarea{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:10px;padding:6px 10px;margin:0;resize:none;overflow:hidden}
+input:hover,textarea:hover{background:var(--surface)}
+input:focus,textarea:focus{outline:none;background:var(--surface);border-color:var(--line)}
+#title{font-size:1.6rem;font-weight:600;line-height:1.25}
+#summary{color:var(--muted)}
+section{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.think summary{cursor:pointer;color:var(--muted);font-size:.9rem;padding:6px 10px}
+.brand{color:var(--muted);font-size:.75rem}
+section .h{font-size:1.05rem;font-weight:600}
+.prop{margin-top:6px;padding-left:10px;border-left:2px solid var(--line)}
+.prop label{display:block;font-size:.8rem;color:var(--muted);padding:0 10px}
+.left{display:flex;flex-direction:column;gap:2px}
+.cont{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.cont input{width:18px;height:18px;padding:0;margin:0;accent-color:var(--btn);cursor:pointer}
+.cont input:hover,.cont input:focus{background:transparent}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
+#status{color:var(--muted);font-size:.85rem}
+.actions{display:flex;gap:8px}
+button{font:inherit;font-weight:600;background:var(--btn);color:var(--btn-text);border:0;border-radius:999px;padding:8px 20px;cursor:pointer}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="bar">
+  <div class="left"><label class="cont" title="GPT re-checks every revision and the whole work, and fixes anything that does not match your request"><input type="checkbox" id="continuous"><span>Непрерывный</span></label><span id="status">Edit anything, then confirm.</span><span class="brand">MedDocument · CathornAI</span></div>
+  <div class="actions"><button class="ghost" id="expand" hidden>Expand</button><button id="confirm">Confirm</button></div>
+</div>
+<script>
+const oa = window.openai;
+const app = document.getElementById("app"), statusEl = document.getElementById("status");
+const btn = document.getElementById("confirm"), expandBtn = document.getElementById("expand");
+const contEl = document.getElementById("continuous");
+let slug = null, rendered = false;
+contEl.addEventListener("change", () => dirty());
+
+const grow = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; };
+const dirty = () => { btn.disabled = false; btn.textContent = "Confirm"; statusEl.textContent = "Edit anything, then confirm."; };
+function field(tag, value, id, cls) {
+  const el = document.createElement(tag);
+  el.value = value || ""; if (id) el.id = id; if (cls) el.className = cls;
+  if (tag === "textarea") { el.rows = 1; el.addEventListener("input", () => grow(el)); }
+  el.addEventListener("input", dirty);
+  return el;
+}
+function render(b) {
+  if (!b || !b.sections || rendered) return;
+  rendered = true; slug = b.slug || "preview"; contEl.checked = !!b.continuous;
+  const det = document.createElement("details"); det.className = "think";
+  const sm = document.createElement("summary"); sm.textContent = "Мышление GPT";
+  const an = field("textarea", b.analysis, "analysis");
+  det.append(sm, an); det.addEventListener("toggle", () => grow(an));
+  app.replaceChildren(field("input", b.title, "title"), field("textarea", b.summary, "summary"), det);
+  b.sections.forEach(s => {
+    const sec = document.createElement("section");
+    const prop = document.createElement("div"); prop.className = "prop";
+    const lab = document.createElement("label"); lab.textContent = "Предложение GPT";
+    prop.append(lab, field("textarea", s.proposal, null, "pr"));
+    sec.append(field("input", s.heading, null, "h"), field("textarea", s.body, null, "p"), prop);
+    app.append(sec);
+  });
+  app.querySelectorAll("textarea").forEach(grow);
+  if (b.status === "confirmed") { btn.textContent = "Confirmed"; btn.disabled = true; statusEl.textContent = "Confirmed."; }
+}
+function collect() {
+  return {
+    slug,
+    continuous: contEl.checked,
+    analysis: document.getElementById("analysis").value,
+    title: document.getElementById("title").value,
+    summary: document.getElementById("summary").value,
+    sections: [...app.querySelectorAll("section")].map(s => ({ heading: s.querySelector(".h").value, body: s.querySelector(".p").value, proposal: s.querySelector(".pr").value })),
+  };
+}
+function applyTheme() {
+  if (!oa) return;
+  if (oa.theme) document.documentElement.dataset.theme = oa.theme;
+  app.style.maxHeight = oa.displayMode === "fullscreen" ? "calc(100vh - 80px)" : "";
+}
+window.addEventListener("resize", () => app.querySelectorAll("textarea").forEach(grow));
+
+btn.addEventListener("click", async () => {
+  btn.disabled = true; statusEl.textContent = "Saving…";
+  const data = collect();
+  try {
+    const r = oa && oa.callTool ? await oa.callTool("confirm_brief", data) : null;
+    if (r && r.isError) throw new Error("save failed");
+  } catch (e) { btn.disabled = false; statusEl.textContent = "Couldn't save. Try again."; return; }
+  btn.textContent = "Confirmed"; statusEl.textContent = "Confirmed.";
+  try {
+    if (oa && oa.sendFollowUpMessage) await oa.sendFollowUpMessage({ prompt: `I confirmed the brief "${data.title}" (id: ${slug}). Read it with get_brief and continue.` + (data.continuous ? " Continuous mode is ON: after every change, fully re-check the whole work against my request, find every error, and redo or fix whatever does not match." : "") });
+  } catch (e) { statusEl.textContent = "Saved. Tell ChatGPT you confirmed the brief."; }
+});
+if (oa && oa.requestDisplayMode) {
+  expandBtn.hidden = false;
+  expandBtn.addEventListener("click", () => oa.requestDisplayMode({ mode: "fullscreen" }));
+}
+
+applyTheme();
+window.addEventListener("openai:set_globals", () => { applyTheme(); render(oa && oa.toolOutput); });
+if (oa && oa.toolOutput) render(oa.toolOutput);
+// Standalone preview in a regular browser:
+if (!oa) render({ slug: "preview", title: "Sample Project", analysis: "GPT's reasoning appears here.", summary: "Open this file in a browser to preview the widget.",
+  sections: [{ heading: "Goals", body: "Describe what the project should achieve.", proposal: "GPT's best concrete suggestion for this section appears here." }, { heading: "Features", body: "List the key features here." }], status: "draft" });
+</script>
+</body>
+</html>
