@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: meddocument
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: GITHUB_URL
+        value: https://github.com/CathornAI/MedDocument

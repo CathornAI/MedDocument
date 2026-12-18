@@ -1,30 +1,51 @@
 # MedDocument
 
-ChatGPT app by **CathornAI**. ChatGPT writes a detailed project brief and shows it **inside the chat**: scroll, edit, tick «Непрерывный», press **Confirm**.
+Приложение для ChatGPT от **CathornAI**. *(English: a ChatGPT app that shows an editable project brief inside the chat.)*
 
-## Commands (type first in the message)
-| Command | What it does |
+ChatGPT пишет подробную анкету проекта и показывает её **внутри чата**: листайте, правьте, ставьте галочку «Непрерывный» и нажимайте **Confirm**.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/CathornAI/MedDocument)
+
+## Быстрый старт
+1. **Разверните сервер.** Кнопка выше (Render, бесплатный тариф) или локально: `npm install && npm start`.
+2. **Откройте адрес сервера в браузере.** Страница покажет готовый адрес `/mcp` с кнопкой «Копировать» и шаги подключения.
+3. **Подключите в ChatGPT** (веб-версия): режим разработчика → Create app → Server URL = адрес `/mcp` → Authentication = No Authentication → Create. В новом чате выберите приложение через «+» → Developer mode.
+
+Что нужно: аккаунт GitHub и Render (бесплатно) и режим разработчика ChatGPT. Он работает в веб-версии, а доступность зависит от тарифа. Документация: https://developers.openai.com/apps-sdk
+
+## Команды (первым словом сообщения)
+| Команда | Что делает |
 |---|---|
-| `/meddoc <idea>` | Main function: brief card with «Мышление GPT» and a proposal per section |
-| `/md_info [question]` | Help: replies with the closest help point from `help.txt` |
-| `/upg <idea>` | Upgrades the idea so it is more original |
-| `/search_md` | Replies with the GitHub link (text after the command is ignored) |
-| `/confirm_all <idea>` | Creates the brief, confirms it at once and starts the work |
+| `/meddoc <идея>` | Анкета с блоком «Мышление GPT» и предложением в каждом разделе |
+| `/confirm_all <идея>` | Создаёт анкету, сразу подтверждает и начинает работу |
+| `/upg <идея>` | Улучшает идею, делает её оригинальнее |
+| `/md_info [вопрос]` | Справка: ближайший пункт из `help.txt` (120 пунктов) |
+| `/search_md` | Ссылка на GitHub (текст после команды игнорируется) |
 
-ChatGPT has no native slash-command registry for third-party apps: the model recognises the commands from the server instructions and tool descriptions. Mention the app in the message if a command is not picked up.
+У ChatGPT нет настоящих слэш-команд для сторонних приложений: модель узнаёт их из инструкций сервера. Если команда не сработала, упомяните приложение в сообщении.
 
-## Run
-```bash
-npm install
-GITHUB_URL=https://github.com/CathornAI/MedDocument npm start   # http://localhost:8000/mcp
-```
-Preview the card alone: open `widget.html`. Test tools: `npx @modelcontextprotocol/inspector`.
+## Проверка
+- `/health` отвечает `ok`.
+- `/` показывает страницу подключения.
+- `npx @modelcontextprotocol/inspector` и адрес `/mcp`: должно быть 8 инструментов.
+- `widget.html` в браузере: пример карточки без ChatGPT.
 
-## Connect
-Make the server public over HTTPS (Render, Railway, `ngrok http 8000`), enable developer mode in ChatGPT and add an app with `https://YOUR-DOMAIN/mcp`. Docs: https://developers.openai.com/apps-sdk
+## Настройка
+| Переменная | Назначение |
+|---|---|
+| `PORT` | Порт сервера (по умолчанию 8000) |
+| `GITHUB_URL` | Ссылка, которую отправляет `/search_md` |
 
-## Help points
-`help.txt`: one point per line as `Title|Text`. Add lines to grow it; `/md_info` picks the closest one by keywords.
+Пункты помощи: `help.txt`, по строке `Название|Текст`. Разделы анкеты и строгость проверки: `GUIDE` и `validateBrief` в `server.mjs`.
 
-## Quality
-`get_brief_guide` gives the rules; `show_brief` and `confirm_all` reject thin briefs and tell the model what to fix. Storage is in memory; briefs get a random id.
+## Если не работает
+- **Deploy failed на Render:** откройте логи. `Cannot find package` значит, что в репозитории чужой или неполный `package.json`. `Cannot find module` значит, что в репозитории чужой `server.mjs`.
+- **Первый ответ идёт около минуты:** бесплатный Render «засыпает», повторите запрос.
+- **Нет кнопки Create app:** режим разработчика не включён или недоступен на вашем тарифе.
+- **Карточка не появилась:** обновите приложение в настройках ChatGPT и упомяните его в сообщении.
+
+## Безопасность
+Сервер без аутентификации, анкеты хранятся в памяти (до 1000, пропадают при перезапуске), идентификаторы содержат случайный код. Не вносите в анкеты пароли и ключи.
+
+## Лицензия
+MIT. Разработчик: CathornAI.
